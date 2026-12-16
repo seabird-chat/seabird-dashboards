@@ -19,44 +19,41 @@
       {
         "name": "env",
         "label": "Environment",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "mimir"
-        },
-        "query": {
-          "query": "label_values(up, env)",
-          "refId": "env"
-        },
-        "definition": "label_values(up, env)",
-        "refresh": 2,
-        "sort": 1,
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".+",
+        "type": "custom",
+        "query": "prod,staging",
+        "multi": false,
+        "includeAll": false,
         "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        }
+          "text": "prod",
+          "value": "prod"
+        },
+        "options": [
+          {
+            "text": "prod",
+            "value": "prod",
+            "selected": true
+          },
+          {
+            "text": "staging",
+            "value": "staging",
+            "selected": false
+          }
+        ],
+        "description": "eiko counts as prod, even though it also runs staging."
       },
       {
-        "name": "bot",
-        "label": "Bot",
-        "description": "Only applies to the warnings, errors and bot log panels.",
+        "name": "component",
+        "label": "Component",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "mimir"
         },
         "query": {
-          "query": "label_values(node_systemd_unit_state{env=~\"$env\",name=~\"seabird-.+[.]service\"}, name)",
-          "refId": "bot"
+          "query": "label_values(node_systemd_unit_state{env=\"$env\",name=~\"seabird-.+[.]service\"}, name)",
+          "refId": "component"
         },
-        "definition": "Bots",
+        "definition": "Components",
         "regex": "",
         "refresh": 2,
         "sort": 1,
@@ -74,7 +71,7 @@
       },
       {
         "name": "search",
-        "label": "Search bot logs",
+        "label": "Search logs",
         "type": "textbox",
         "query": "",
         "current": {
@@ -88,7 +85,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Bots",
+      "title": "Overview",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -101,7 +98,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Running",
+      "title": "Core and backends running",
       "datasource": {
         "type": "prometheus",
         "uid": "mimir"
@@ -109,8 +106,8 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 6,
-        "h": 5
+        "w": 5,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {},
@@ -133,7 +130,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum(node_systemd_unit_state{env=~\"$env\",name=~\"seabird-.+[.]service\",state=\"active\"})",
+          "expr": "sum(node_systemd_unit_state{env=\"$env\",name=~\"seabird-.+[.]service\",name=~\"seabird-(core|.+-backend.*)[.]service\",name=~\"$component\",state=\"active\"}) or vector(0)",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -143,16 +140,59 @@
     {
       "id": 3,
       "type": "stat",
+      "title": "Plugins running",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "sum(node_systemd_unit_state{env=\"$env\",name=~\"seabird-.+[.]service\",name!~\"seabird-(core|.+-backend.*)[.]service\",name=~\"$component\",state=\"active\"}) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Includes the webhook receiver."
+    },
+    {
+      "id": 4,
+      "type": "stat",
       "title": "Failed",
       "datasource": {
         "type": "prometheus",
         "uid": "mimir"
       },
       "gridPos": {
-        "x": 6,
+        "x": 10,
         "y": 1,
-        "w": 6,
-        "h": 5
+        "w": 4,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -192,16 +232,16 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum(node_systemd_unit_state{env=~\"$env\",name=~\"seabird-.+[.]service\",state=\"failed\"})",
+          "expr": "sum(node_systemd_unit_state{env=\"$env\",name=~\"seabird-.+[.]service\",name=~\"seabird-.+\",name=~\"$component\",state=\"failed\"})",
           "legendFormat": "",
           "instant": true,
           "range": false
         }
       ],
-      "description": "Bots systemd gave up restarting, or that exited with an error."
+      "description": "Services systemd gave up restarting, or that exited with an error."
     },
     {
-      "id": 4,
+      "id": 5,
       "type": "stat",
       "title": "Failures and restarts",
       "datasource": {
@@ -209,10 +249,10 @@
         "uid": "loki"
       },
       "gridPos": {
-        "x": 12,
+        "x": 14,
         "y": 1,
-        "w": 6,
-        "h": 5
+        "w": 5,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -252,7 +292,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum(count_over_time({env=~\"$env\"} | message_id=~\"d9b373ed55a64feb8242e02dbe79a49c|5eb03494b6584870a536b337290809b3\" | pattern `<service>: <_>` | service =~ \"seabird-.*\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({env=\"$env\"} | message_id=~\"d9b373ed55a64feb8242e02dbe79a49c|5eb03494b6584870a536b337290809b3\" | pattern `<service>: <_>` | service =~ \"$component\" [$__range])) or vector(0)",
           "legendFormat": "",
           "queryType": "instant",
           "maxLines": 500
@@ -261,7 +301,7 @@
       "description": "Counts each failure and each automatic restart, so a crash usually counts twice. Deploys don't count."
     },
     {
-      "id": 5,
+      "id": 6,
       "type": "stat",
       "title": "Warnings and errors",
       "datasource": {
@@ -269,10 +309,10 @@
         "uid": "loki"
       },
       "gridPos": {
-        "x": 18,
+        "x": 19,
         "y": 1,
-        "w": 6,
-        "h": 5
+        "w": 5,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {},
@@ -295,7 +335,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum(count_over_time({env=~\"$env\", unit=~\"$bot\"} | regexp `(?:\"level\":\"|^\\s*[0-9T:.-]+Z\\s+)(?P<severity>(?i:warn|error|fatal|panic|dpanic))` | severity != \"\" [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({env=\"$env\", unit=~\"seabird-.+\", unit=~\"$component\"} | regexp `(?:\"level\":\"|^\\s*[0-9T:.-]+Z\\s+)(?P<severity>(?i:warn|error|fatal|panic|dpanic))` | severity != \"\" [$__range])) or vector(0)",
           "legendFormat": "",
           "queryType": "instant",
           "maxLines": 500
@@ -303,9 +343,22 @@
       ]
     },
     {
-      "id": 6,
+      "id": 7,
+      "type": "row",
+      "title": "Core and backends",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 8,
       "type": "state-timeline",
-      "title": "Bot status",
+      "title": "Status",
       "datasource": {
         "type": "prometheus",
         "uid": "mimir"
@@ -313,8 +366,8 @@
       "gridPos": {
         "x": 0,
         "y": 6,
-        "w": 24,
-        "h": 12
+        "w": 12,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -378,25 +431,24 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "label_replace(max by (env, name) (node_systemd_unit_state{env=~\"$env\",name=~\"seabird-.+[.]service\",state=\"active\"}), \"bot\", \"$1\", \"name\", \"seabird-(.+)[.]service\")",
-          "legendFormat": "{{bot}} ({{env}})"
+          "expr": "label_replace(max by (name) (node_systemd_unit_state{env=\"$env\",name=~\"seabird-.+[.]service\",name=~\"seabird-(core|.+-backend.*)[.]service\",name=~\"$component\",state=\"active\"}), \"component\", \"$1\", \"name\", \"seabird-(.+)[.]service\")",
+          "legendFormat": "{{component}}"
         }
-      ],
-      "description": "Includes bots that are only installed on one of prod and staging."
+      ]
     },
     {
-      "id": 7,
+      "id": 9,
       "type": "timeseries",
-      "title": "Warnings and errors by bot",
+      "title": "Warnings and errors",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
-        "x": 0,
-        "y": 18,
-        "w": 24,
-        "h": 9
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -408,7 +460,8 @@
             "stacking": {
               "mode": "normal"
             }
-          }
+          },
+          "min": 0
         },
         "overrides": []
       },
@@ -434,8 +487,8 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum by (unit, env) (count_over_time({env=~\"$env\", unit=~\"$bot\"} | regexp `(?:\"level\":\"|^\\s*[0-9T:.-]+Z\\s+)(?P<severity>(?i:warn|error|fatal|panic|dpanic))` | severity != \"\" [$__auto]))",
-          "legendFormat": "{{unit}} {{env}}",
+          "expr": "sum by (component) (label_replace(sum by (unit) (count_over_time({env=\"$env\", unit=~\"seabird-(core|.+-backend.*)[.]service\", unit=~\"$component\"} | regexp `(?:\"level\":\"|^\\s*[0-9T:.-]+Z\\s+)(?P<severity>(?i:warn|error|fatal|panic|dpanic))` | severity != \"\" [$__auto])), \"component\", \"$1\", \"unit\", \"seabird-(.+)[.]service\"))",
+          "legendFormat": "{{component}}",
           "queryType": "range",
           "maxLines": 500
         }
@@ -443,16 +496,182 @@
       "maxDataPoints": 100
     },
     {
-      "id": 8,
-      "type": "logs",
+      "id": 10,
+      "type": "row",
+      "title": "Plugins",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 11,
+      "type": "state-timeline",
+      "title": "Status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Stopped",
+                  "color": "red",
+                  "index": 1
+                },
+                "1": {
+                  "text": "Running",
+                  "color": "green",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "rowHeight": 0.8,
+        "mergeValues": true,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "label_replace(max by (name) (node_systemd_unit_state{env=\"$env\",name=~\"seabird-.+[.]service\",name!~\"seabird-(core|.+-backend.*)[.]service\",name=~\"$component\",state=\"active\"}), \"component\", \"$1\", \"name\", \"seabird-(.+)[.]service\")",
+          "legendFormat": "{{component}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
       "title": "Warnings and errors",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (component) (label_replace(sum by (unit) (count_over_time({env=\"$env\", unit!~\"seabird-(core|.+-backend.*)[.]service\", unit=~\"$component\"} | regexp `(?:\"level\":\"|^\\s*[0-9T:.-]+Z\\s+)(?P<severity>(?i:warn|error|fatal|panic|dpanic))` | severity != \"\" [$__auto])), \"component\", \"$1\", \"unit\", \"seabird-(.+)[.]service\"))",
+          "legendFormat": "{{component}}",
+          "queryType": "range",
+          "maxLines": 500
+        }
+      ],
+      "maxDataPoints": 100
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "Problems",
+      "collapsed": false,
+      "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "logs",
+      "title": "Warnings and errors from seabird",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
         "w": 24,
         "h": 9
       },
@@ -475,7 +694,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{env=~\"$env\", unit=~\"$bot\"} | regexp `(?:\"level\":\"|^\\s*[0-9T:.-]+Z\\s+)(?P<severity>(?i:warn|error|fatal|panic|dpanic))` | severity != \"\"",
+          "expr": "{env=\"$env\", unit=~\"seabird-.+\", unit=~\"$component\"} | regexp `(?:\"level\":\"|^\\s*[0-9T:.-]+Z\\s+)(?P<severity>(?i:warn|error|fatal|panic|dpanic))` | severity != \"\"",
           "legendFormat": "",
           "queryType": "range",
           "maxLines": 500
@@ -483,7 +702,7 @@
       ]
     },
     {
-      "id": 9,
+      "id": 15,
       "type": "logs",
       "title": "Failure and restart messages",
       "datasource": {
@@ -492,7 +711,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 34,
         "w": 24,
         "h": 6
       },
@@ -515,29 +734,29 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{env=~\"$env\"} | message_id=~\"d9b373ed55a64feb8242e02dbe79a49c|5eb03494b6584870a536b337290809b3\"",
+          "expr": "{env=\"$env\"} | message_id=~\"d9b373ed55a64feb8242e02dbe79a49c|5eb03494b6584870a536b337290809b3\"",
           "legendFormat": "",
           "queryType": "range",
           "maxLines": 500
         }
       ],
-      "description": "From every service on the hosts, not only the bots."
+      "description": "From every service on the hosts, not only seabird's."
     },
     {
-      "id": 10,
+      "id": 16,
       "type": "row",
       "title": "Hosts",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 40,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 11,
+      "id": 17,
       "type": "timeseries",
       "title": "CPU used",
       "datasource": {
@@ -546,9 +765,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 41,
         "w": 12,
-        "h": 9
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
@@ -585,13 +804,13 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",env=~\"$env\"}[$__rate_interval])))",
+          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\",env=\"$env\"}[$__rate_interval])))",
           "legendFormat": "{{instance}}"
         }
       ]
     },
     {
-      "id": 12,
+      "id": 18,
       "type": "timeseries",
       "title": "Memory used",
       "datasource": {
@@ -600,9 +819,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 43,
+        "y": 41,
         "w": 12,
-        "h": 9
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
@@ -639,13 +858,13 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{env=~\"$env\"} / node_memory_MemTotal_bytes{env=~\"$env\"})",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{env=\"$env\"} / node_memory_MemTotal_bytes{env=\"$env\"})",
           "legendFormat": "{{instance}}"
         }
       ]
     },
     {
-      "id": 13,
+      "id": 19,
       "type": "timeseries",
       "title": "Disk space used",
       "datasource": {
@@ -654,9 +873,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 52,
+        "y": 49,
         "w": 12,
-        "h": 9
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
@@ -693,13 +912,13 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "100 * (1 - node_filesystem_avail_bytes{env=~\"$env\",mountpoint!~\"/nix/store|/boot\",fstype!~\"tmpfs|ramfs|efivarfs|overlay|fuse.*\"} / node_filesystem_size_bytes{env=~\"$env\",mountpoint!~\"/nix/store|/boot\",fstype!~\"tmpfs|ramfs|efivarfs|overlay|fuse.*\"})",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{env=\"$env\",mountpoint!~\"/nix/store|/boot\",fstype!~\"tmpfs|ramfs|efivarfs|overlay|fuse.*\"} / node_filesystem_size_bytes{env=\"$env\",mountpoint!~\"/nix/store|/boot\",fstype!~\"tmpfs|ramfs|efivarfs|overlay|fuse.*\"})",
           "legendFormat": "{{instance}} {{mountpoint}}"
         }
       ]
     },
     {
-      "id": 14,
+      "id": 20,
       "type": "timeseries",
       "title": "Network",
       "datasource": {
@@ -708,9 +927,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 52,
+        "y": 49,
         "w": 12,
-        "h": 9
+        "h": 8
       },
       "fieldConfig": {
         "defaults": {
@@ -745,7 +964,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (instance) (rate(node_network_receive_bytes_total{env=~\"$env\",device!~\"lo|veth.*|vm-.*|br-.*\"}[$__rate_interval]))",
+          "expr": "sum by (instance) (rate(node_network_receive_bytes_total{env=\"$env\",device!~\"lo|veth.*|vm-.*|br-.*\"}[$__rate_interval]))",
           "legendFormat": "{{instance}} in"
         },
         {
@@ -754,36 +973,36 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "-sum by (instance) (rate(node_network_transmit_bytes_total{env=~\"$env\",device!~\"lo|veth.*|vm-.*|br-.*\"}[$__rate_interval]))",
+          "expr": "-sum by (instance) (rate(node_network_transmit_bytes_total{env=\"$env\",device!~\"lo|veth.*|vm-.*|br-.*\"}[$__rate_interval]))",
           "legendFormat": "{{instance}} out"
         }
       ],
-      "description": "Sent traffic is below zero. eiko's includes its guests."
+      "description": "Sent traffic is below zero. eiko runs the other hosts as VMs, so its traffic includes theirs."
     },
     {
-      "id": 15,
+      "id": 21,
       "type": "row",
       "title": "Logs",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 61,
+        "y": 57,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 16,
+      "id": 22,
       "type": "logs",
-      "title": "Bot logs",
+      "title": "Logs",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
         "x": 0,
-        "y": 62,
+        "y": 58,
         "w": 24,
         "h": 14
       },
@@ -806,7 +1025,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{env=~\"$env\", unit=~\"$bot\"} |~ `(?i)$search`",
+          "expr": "{env=\"$env\", unit=~\"$component\"} |~ `(?i)$search`",
           "legendFormat": "",
           "queryType": "range",
           "maxLines": 500
