@@ -8,7 +8,7 @@
   "schemaVersion": 41,
   "refresh": "1m",
   "time": {
-    "from": "now-24h",
+    "from": "now-1h",
     "to": "now"
   },
   "templating": {
@@ -432,8 +432,8 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (plugin_channel_id, source) (increase(seabird_messages_total{env=\"$env\"}[$__interval])) * on (plugin_channel_id) group_left (name) max by (plugin_channel_id, name) (seabird_plugin_channel_info{env=\"$env\"}) > 0",
-          "legendFormat": "{{name}} ({{source}})"
+          "expr": "label_replace(label_replace(label_replace(sum by (plugin_channel_id, source) (increase(seabird_messages_total{env=\"$env\"}[$__interval])), \"origin\", \"from backend\", \"source\", \"received|chat\"), \"origin\", \"from plugin\", \"source\", \"sent|plugin\"), \"origin\", \"relayed\", \"source\", \"relayed\") * on (plugin_channel_id) group_left (name) max by (plugin_channel_id, name) (seabird_plugin_channel_info{env=\"$env\"}) > 0",
+          "legendFormat": "{{name}}: {{origin}}"
         }
       ],
       "maxDataPoints": 100,
@@ -493,13 +493,13 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (channel_id, direction) (increase(seabird_channel_messages_total{env=\"$env\", result=\"ok\"}[$__interval])) * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
-          "legendFormat": "{{backend}} {{name}}: {{direction}}"
+          "expr": "label_replace(label_replace(label_replace(sum by (channel_id, direction) (increase(seabird_channel_messages_total{env=\"$env\", result=\"ok\"}[$__interval])), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
+          "legendFormat": "{{backend}} {{name}}: {{origin}}"
         }
       ],
       "maxDataPoints": 100,
       "interval": "2m",
-      "description": "A message to a channel group counts once for each channel it reached.",
+      "description": "A message in a channel group counts once for each channel it reached. Relayed ones were copied from another channel in the group.",
       "gridPos": {
         "x": 12,
         "y": 6,
@@ -554,8 +554,8 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (channel_id, direction, result) (increase(seabird_channel_messages_total{env=\"$env\", result!=\"ok\"}[$__interval])) * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
-          "legendFormat": "{{backend}} {{name}}: {{direction}}, {{result}}"
+          "expr": "label_replace(label_replace(label_replace(sum by (channel_id, direction, result) (increase(seabird_channel_messages_total{env=\"$env\", result!=\"ok\"}[$__interval])), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
+          "legendFormat": "{{backend}} {{name}}: {{origin}}, {{result}}"
         }
       ],
       "maxDataPoints": 100,
@@ -615,8 +615,8 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (backend_id, direction, result) (increase(seabird_private_messages_total{env=\"$env\"}[$__interval])) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
-          "legendFormat": "{{backend}}: {{direction}}, {{result}}"
+          "expr": "label_replace(label_replace(label_replace(sum by (backend_id, direction, result) (increase(seabird_private_messages_total{env=\"$env\"}[$__interval])), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
+          "legendFormat": "{{backend}}: {{origin}}, {{result}}"
         }
       ],
       "maxDataPoints": 100,
