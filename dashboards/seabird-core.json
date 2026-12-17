@@ -358,7 +358,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "round(sum(sum_over_time((sum by (client, method, code) ((seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"} unless seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"} offset 5m) or increase(seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"}[5m])))[$__range:5m]))) or vector(0)",
+          "expr": "round(sum(sum_over_time((sum by (client, method, code) ((seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"} - last_over_time(seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"}[1h] offset 1m)) >= 0 or seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"}))[$__range:1m]))) or vector(0)",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -432,12 +432,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "label_replace(label_replace(label_replace(sum by (plugin_channel_id, source) (increase(seabird_messages_total{env=\"$env\"}[$__interval])), \"origin\", \"from backend\", \"source\", \"received|chat\"), \"origin\", \"from plugin\", \"source\", \"sent|plugin\"), \"origin\", \"relayed\", \"source\", \"relayed\") * on (plugin_channel_id) group_left (name) max by (plugin_channel_id, name) (seabird_plugin_channel_info{env=\"$env\"}) > 0",
+          "expr": "label_replace(label_replace(label_replace(sum by (plugin_channel_id, source) ((seabird_messages_total{env=\"$env\"} - last_over_time(seabird_messages_total{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_messages_total{env=\"$env\"}), \"origin\", \"from backend\", \"source\", \"received|chat\"), \"origin\", \"from plugin\", \"source\", \"sent|plugin\"), \"origin\", \"relayed\", \"source\", \"relayed\") * on (plugin_channel_id) group_left (name) max by (plugin_channel_id, name) (seabird_plugin_channel_info{env=\"$env\"}) > 0",
           "legendFormat": "{{name}}: {{origin}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "description": "A channel group is one conversation, and each message in it counts once.",
       "gridPos": {
         "x": 0,
@@ -493,12 +493,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "label_replace(label_replace(label_replace(sum by (channel_id, direction) (increase(seabird_channel_messages_total{env=\"$env\", result=\"ok\"}[$__interval])), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
+          "expr": "label_replace(label_replace(label_replace(sum by (channel_id, direction) ((seabird_channel_messages_total{env=\"$env\", result=\"ok\"} - last_over_time(seabird_channel_messages_total{env=\"$env\", result=\"ok\"}[1h] offset $__interval)) >= 0 or seabird_channel_messages_total{env=\"$env\", result=\"ok\"}), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
           "legendFormat": "{{backend}} {{name}}: {{origin}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "description": "A message in a channel group counts once for each channel it reached. Relayed ones were copied from another channel in the group.",
       "gridPos": {
         "x": 12,
@@ -554,12 +554,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "label_replace(label_replace(label_replace(sum by (channel_id, direction, result) (increase(seabird_channel_messages_total{env=\"$env\", result!=\"ok\"}[$__interval])), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
+          "expr": "label_replace(label_replace(label_replace(sum by (channel_id, direction, result) ((seabird_channel_messages_total{env=\"$env\", result!=\"ok\"} - last_over_time(seabird_channel_messages_total{env=\"$env\", result!=\"ok\"}[1h] offset $__interval)) >= 0 or seabird_channel_messages_total{env=\"$env\", result!=\"ok\"}), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (channel_id) group_left (name, backend) max by (channel_id, name, backend) (seabird_channel_info{env=\"$env\"} * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))) > 0",
           "legendFormat": "{{backend}} {{name}}: {{origin}}, {{result}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "description": "Offline means the backend wasn't connected, and dropped means its relay queue was full.",
       "gridPos": {
         "x": 0,
@@ -615,12 +615,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "label_replace(label_replace(label_replace(sum by (backend_id, direction, result) (increase(seabird_private_messages_total{env=\"$env\"}[$__interval])), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
+          "expr": "label_replace(label_replace(label_replace(sum by (backend_id, direction, result) ((seabird_private_messages_total{env=\"$env\"} - last_over_time(seabird_private_messages_total{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_private_messages_total{env=\"$env\"}), \"origin\", \"from backend\", \"direction\", \"received|chat\"), \"origin\", \"from plugin\", \"direction\", \"sent|plugin\"), \"origin\", \"relayed\", \"direction\", \"relayed\") * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
           "legendFormat": "{{backend}}: {{origin}}, {{result}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "gridPos": {
         "x": 12,
         "y": 15,
@@ -769,12 +769,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (backend_id, event) ((seabird_chat_events_total{env=\"$env\"} unless seabird_chat_events_total{env=\"$env\"} offset $__interval) or increase(seabird_chat_events_total{env=\"$env\"}[$__interval])) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
+          "expr": "sum by (backend_id, event) ((seabird_chat_events_total{env=\"$env\"} - last_over_time(seabird_chat_events_total{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_chat_events_total{env=\"$env\"}) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
           "legendFormat": "{{backend}}: {{event}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "description": "Success, failed and metadata are replies to core's requests.",
       "gridPos": {
         "x": 12,
@@ -827,7 +827,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "histogram_quantile(0.5, sum by (le, backend_id) (increase(seabird_backend_request_duration_seconds_bucket{env=\"$env\"}[$__interval]))) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))",
+          "expr": "histogram_quantile(0.5, sum by (le, backend_id) ((seabird_backend_request_duration_seconds_bucket{env=\"$env\"} - last_over_time(seabird_backend_request_duration_seconds_bucket{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_backend_request_duration_seconds_bucket{env=\"$env\"})) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))",
           "legendFormat": "{{backend}} median"
         },
         {
@@ -836,12 +836,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, backend_id) (increase(seabird_backend_request_duration_seconds_bucket{env=\"$env\"}[$__interval]))) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))",
+          "expr": "histogram_quantile(0.95, sum by (le, backend_id) ((seabird_backend_request_duration_seconds_bucket{env=\"$env\"} - last_over_time(seabird_backend_request_duration_seconds_bucket{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_backend_request_duration_seconds_bucket{env=\"$env\"})) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\"))",
           "legendFormat": "{{backend}} 95th percentile"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "description": "How long backends take to carry out requests. Core gives up after 5 seconds.",
       "gridPos": {
         "x": 0,
@@ -897,12 +897,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (backend_id, request, result) ((seabird_backend_request_duration_seconds_count{env=\"$env\"} unless seabird_backend_request_duration_seconds_count{env=\"$env\"} offset $__interval) or increase(seabird_backend_request_duration_seconds_count{env=\"$env\"}[$__interval])) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
+          "expr": "sum by (backend_id, request, result) ((seabird_backend_request_duration_seconds_count{env=\"$env\"} - last_over_time(seabird_backend_request_duration_seconds_count{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_backend_request_duration_seconds_count{env=\"$env\"}) * on (backend_id) group_left (backend) max by (backend_id, backend) (label_replace(seabird_backend_info{env=\"$env\"}, \"backend\", \"$1\", \"name\", \"(.+)\")) > 0",
           "legendFormat": "{{backend}} {{request}}: {{result}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "gridPos": {
         "x": 12,
         "y": 32,
@@ -1052,12 +1052,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (client) (increase(seabird_events_sent_total{env=\"$env\"}[$__interval])) > 0",
+          "expr": "sum by (client) ((seabird_events_sent_total{env=\"$env\"} - last_over_time(seabird_events_sent_total{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_events_sent_total{env=\"$env\"}) > 0",
           "legendFormat": "{{client}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "gridPos": {
         "x": 12,
         "y": 41,
@@ -1112,12 +1112,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (client, method) ((seabird_rpcs_total{env=\"$env\"} unless seabird_rpcs_total{env=\"$env\"} offset $__interval) or increase(seabird_rpcs_total{env=\"$env\"}[$__interval])) > 0",
+          "expr": "sum by (client, method) ((seabird_rpcs_total{env=\"$env\"} - last_over_time(seabird_rpcs_total{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_rpcs_total{env=\"$env\"}) > 0",
           "legendFormat": "{{client}} {{method}}"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "description": "Streams are counted when they end.",
       "gridPos": {
         "x": 0,
@@ -1173,7 +1173,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (client, method, code) ((seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"} unless seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"} offset $__interval) or increase(seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"}[$__interval])) > 0",
+          "expr": "sum by (client, method, code) ((seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"} - last_over_time(seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"}[1h] offset $__interval)) >= 0 or seabird_rpcs_total{env=\"$env\", code!~\"OK|Canceled\"}) > 0",
           "legendFormat": "{{client}} {{method}}: {{code}}"
         },
         {
@@ -1182,12 +1182,12 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum by (client) (increase(seabird_event_streams_lagged_total{env=\"$env\"}[$__interval])) > 0",
+          "expr": "sum by (client) ((seabird_event_streams_lagged_total{env=\"$env\"} - last_over_time(seabird_event_streams_lagged_total{env=\"$env\"}[1h] offset $__interval)) >= 0 or seabird_event_streams_lagged_total{env=\"$env\"}) > 0",
           "legendFormat": "{{client}} fell behind"
         }
       ],
       "maxDataPoints": 100,
-      "interval": "2m",
+      "interval": "1m",
       "description": "A failed call with no name in front didn't authenticate. Plugins that fall behind reading events are disconnected, which also counts as an Unavailable StreamEvents call.",
       "gridPos": {
         "x": 12,
